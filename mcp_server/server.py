@@ -1,0 +1,85 @@
+from mcp.server.mcpserver import MCPServer
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from database import get_connection
+
+mcp = MCPServer("AI Recruitment Agents")
+
+
+@mcp.tool()
+def system_status() -> str:
+    """Check the status of the AI Recruitment Agents system."""
+    return "AI Recruitment Agents is online."
+
+@mcp.tool()
+def get_candidate_profile() -> list[dict]:
+    """Retrieve the candidate's professional profile from PostgreSQL."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    candidate_id,
+                    first_name,
+                    last_name,
+                    city,
+                    country,
+                    professional_summary
+                FROM candidate.profile;
+            """)
+
+            return cur.fetchall()
+
+@mcp.tool()
+def get_candidate_skills(candidate_id: int = 1) -> list[dict]:
+    """Retrieve the candidate's skills and proficiency levels."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    skill_name,
+                    category,
+                    proficiency_level,
+                    commercial_experience,
+                    practical_experience,
+                    description
+                FROM candidate.skills
+                WHERE candidate_id = %s
+                ORDER BY category, skill_name;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
+@mcp.tool()
+def get_candidate_work_experience(
+    candidate_id: int = 1
+) -> list[dict]:
+    """Retrieve the candidate's complete employment history."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    company_name,
+                    job_title,
+                    city,
+                    start_date::text,
+                    end_date::text,
+                    start_date_precision,
+                    end_date_precision,
+                    description,
+                    responsibilities,
+                    achievements
+                FROM candidate.work_experience
+                WHERE candidate_id = %s
+                ORDER BY start_date DESC;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
