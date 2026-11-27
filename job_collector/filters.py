@@ -17,6 +17,14 @@ def filter_offers(
         if not matches_location(offer):
             continue
 
+        seniority = (offer.get("seniority") or "").lower()
+
+        if seniority in {"senior", "lead", "principal", "staff"}:
+            continue
+
+        if is_senior_position(offer["job_title"]):
+            continue
+
         filtered_offers.append(offer)
 
     return filtered_offers

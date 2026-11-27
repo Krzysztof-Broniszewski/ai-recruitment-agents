@@ -1,4 +1,5 @@
 from database import get_collector_connection
+from psycopg.types.json import Jsonb
 
 
 def get_active_sources() -> list[dict]:
@@ -40,27 +41,60 @@ def job_exists(job_url: str) -> bool:
             return cur.fetchone()["job_exists"]
 
 def save_job_offer(job: dict) -> int | None:
+
+    query = """
+        INSERT INTO recruitment.job_offers (
+            source_id,
+            external_id,
+            job_title,
+            company_name,
+            location,
+            work_mode,
+            seniority,
+            contract_types,
+            salary_min,
+            salary_max,
+            salary_currency,
+            salary_period,
+            description,
+            job_url,
+            published_at,
+            expires_at,
+            processing_status,
+            raw_data
+        )
+        VALUES (
+            %(source_id)s,
+            %(external_id)s,
+            %(job_title)s,
+            %(company_name)s,
+            %(location)s,
+            %(work_mode)s,
+            %(seniority)s,
+            %(contract_types)s,
+            %(salary_min)s,
+            %(salary_max)s,
+            %(salary_currency)s,
+            %(salary_period)s,
+            %(description)s,
+            %(job_url)s,
+            %(published_at)s,
+            %(expires_at)s,
+            %(processing_status)s,
+            %(raw_data)s
+        )
+        ON CONFLICT DO NOTHING
+        RETURNING job_id;
+    """
+
+    params = {
+        **job,
+        "raw_data": Jsonb(job["raw_data"])
+    }
+
     with get_collector_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO recruitment.job_offers (
-                    source_id,
-                    job_title,
-                    company_name,
-                    description,
-                    job_url
-                )
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (job_url) DO NOTHING
-                RETURNING job_id;
-            """, (
-                job["source_id"],
-                job["job_title"],
-                job["company_name"],
-                job["description"],
-                job["job_url"]
-            ))
-
+            cur.execute(query, params)
             result = cur.fetchone()
 
             return result["job_id"] if result else None
