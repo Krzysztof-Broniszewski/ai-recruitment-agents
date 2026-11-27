@@ -81,5 +81,31 @@ def get_candidate_work_experience(
 
             return cur.fetchall()
 
+@mcp.tool()
+def get_candidate_preferences(candidate_id: int = 1) -> list[dict]:
+    """Retrieve the candidate's active job preferences and priorities."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    job_category,
+                    target_positions,
+                    preferred_locations,
+                    preferred_work_modes,
+                    preferred_contract_types,
+                    minimum_salary_net,
+                    expected_salary_net,
+                    currency,
+                    priority,
+                    notes
+                FROM candidate.preferences
+                WHERE candidate_id = %s
+                    AND is_active = TRUE
+                ORDER BY priority;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
