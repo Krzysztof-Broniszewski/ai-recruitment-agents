@@ -107,5 +107,103 @@ def get_candidate_preferences(candidate_id: int = 1) -> list[dict]:
 
             return cur.fetchall()
 
+@mcp.tool()
+def get_candidate_education(candidate_id: int = 1) -> list[dict]:
+    """Retrieve the candidate's education history."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    institution_name,
+                    field_of_study,
+                    education_level,
+                    start_date::text,
+                    end_date::text,
+                    start_date_precision,
+                    end_date_precision,
+                    completed,
+                    description
+                FROM candidate.education
+                WHERE candidate_id = %s
+                ORDER BY start_date DESC;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
+@mcp.tool()
+def get_candidate_certifications(candidate_id: int = 1) -> list[dict]:
+    """Retrieve the candidate's courses, certifications and licenses."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    certification_name,
+                    certification_type,
+                    issuer,
+                    start_date::text,
+                    end_date::text,
+                    expiration_date::text,
+                    duration_hours,
+                    credential_id,
+                    credential_url,
+                    completed,
+                    description
+                FROM candidate.certifications
+                WHERE candidate_id = %s
+                ORDER BY start_date DESC;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
+@mcp.tool()
+def get_candidate_languages(candidate_id: int = 1) -> list[dict]:
+    """Retrieve the candidate's languages and proficiency levels."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    language_name,
+                    proficiency_level,
+                    is_native,
+                    description
+                FROM candidate.languages
+                WHERE candidate_id = %s
+                ORDER BY is_native DESC, language_name;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
+
+@mcp.tool()
+def get_candidate_projects(candidate_id: int = 1) -> list[dict]:
+    """Retrieve the candidate's professional and portfolio projects."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    project_name,
+                    category,
+                    description,
+                    technologies,
+                    methodology,
+                    results,
+                    github_url,
+                    demo_url,
+                    portfolio_url,
+                    start_date::text,
+                    end_date::text,
+                    status,
+                    commercial_project
+                FROM candidate.projects
+                WHERE candidate_id = %s
+                ORDER BY project_id;
+            """, (candidate_id,))
+
+            return cur.fetchall()
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
