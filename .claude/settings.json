@@ -1,0 +1,58 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Agent(candidate-preferences)",
+      "Agent(job-collector)",
+      "Agent(profile-analyst)",
+      "Agent(application-tracker)",
+      "Agent(cv-generator)",
+      "mcp__ai-recruitment-agents__system_status",
+      "mcp__ai-recruitment-agents__get_candidate_profile",
+      "mcp__ai-recruitment-agents__get_candidate_preferences",
+      "mcp__ai-recruitment-agents__get_candidate_work_experience",
+      "mcp__ai-recruitment-agents__get_candidate_skills",
+      "mcp__ai-recruitment-agents__get_candidate_education",
+      "mcp__ai-recruitment-agents__get_candidate_projects",
+      "mcp__ai-recruitment-agents__get_candidate_certifications",
+      "mcp__ai-recruitment-agents__get_candidate_languages",
+      "mcp__ai-recruitment-agents__get_active_job_sources",
+      "mcp__ai-recruitment-agents__get_applications",
+      "mcp__ai-recruitment-agents__check_cv",
+      "mcp__ai-recruitment-agents__create_application",
+      "mcp__ai-recruitment-agents__update_application",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "mcp__claude-in-chrome__tabs_close_mcp",
+      "mcp__claude-in-chrome__navigate",
+      "mcp__claude-in-chrome__get_page_text",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "mcp__ai-recruitment-agents__generate_cv",
+      "mcp__claude-in-chrome__computer",
+      "mcp__claude-in-chrome__javascript_tool",
+      "Bash(*psql*)",
+      "PowerShell(*psql*)",
+      "Bash(*dropdb*)",
+      "PowerShell(*dropdb*)",
+      "Bash(*pg_restore*)",
+      "PowerShell(*pg_restore*)",
+      "Bash(*job_collector*)",
+      "PowerShell(*job_collector*)",
+      "Bash(rm *)",
+      "PowerShell(Remove-Item *)",
+      "Bash(git push *)",
+      "PowerShell(git push *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Edit(.env)",
+      "Edit(.env.*)"
+    ]
+  }
+}
