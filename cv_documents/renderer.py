@@ -1,7 +1,7 @@
-"""The single CV template, modelled on the candidate's reference CV.
+"""The single CV template, based on the candidate's reference CV.
 
-One column and real text. Geometry, fonts and colours were measured on the
-reference PDF (A4, values in points).
+One column and real text, so that the reading order stays machine readable.
+Values are in points on A4.
 """
 
 import io
@@ -19,11 +19,15 @@ from reportlab.platypus import (
 
 DARK = HexColor("#0B2E43")
 ACCENT = HexColor("#007F87")
-BODY = HexColor("#465B6F")
-FRAME_LEFT = 60.3
-FRAME_WIDTH = 476.7
-FRAME_TOP = 796.2
-FRAME_BOTTOM = 46.0
+BODY = HexColor("#3F5366")
+MUTED = HexColor("#6B7C8C")
+TINT = HexColor("#E8F4F5")
+HAIRLINE = HexColor("#C9D9DE")
+FRAME_LEFT = 52.0
+FRAME_WIDTH = 495.3
+FRAME_TOP = 802.0
+FRAME_BOTTOM = 40.0
+EDGE_WIDTH = 9.0
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 
 
@@ -48,25 +52,31 @@ def _style(name, size, leading, colour=BODY, font="CV", **extra):
 
 def _styles() -> dict:
     return {
-        "name": _style("name", 20, 22, DARK, "CV-Bold"),
-        "headline": _style("headline", 10.2, 13, ACCENT, spaceBefore=3),
-        "contact": _style("contact", 8.4, 11, spaceBefore=17),
-        "links": _style("links", 8.4, 11, ACCENT, spaceBefore=6),
-        "body": _style("body", 8.2, 11, spaceBefore=6),
-        "entry": _style("entry", 9.4, 12, DARK, "CV-Bold", spaceBefore=4),
+        "name": _style("name", 25, 28, DARK, "CV-Bold"),
+        "headline": _style("headline", 10.4, 14, ACCENT, "CV-Bold",
+                           spaceBefore=3),
+        "contact": _style("contact", 8.2, 11.5, spaceBefore=7),
+        "links": _style("links", 8.2, 11.5, ACCENT, spaceBefore=1.5),
+        # A tinted band; real text, so it stays readable for parsers.
+        "key_skills": _style(
+            "key_skills", 9.4, 14, DARK, "CV-Bold", spaceBefore=15,
+            backColor=TINT, borderPadding=(5, 8, 6, 8), borderRadius=3,
+            leftIndent=8, rightIndent=8, spaceAfter=10
+        ),
+        "body": _style("body", 8.6, 11.8, spaceBefore=5),
+        "entry": _style("entry", 9.6, 12.4, DARK, "CV-Bold", spaceBefore=6),
+        "meta": _style("meta", 8.0, 10.6, ACCENT, spaceBefore=0.5),
         # As in the reference: the bullet is part of the first line.
-        "bullet": _style("bullet", 8.2, 11, spaceBefore=2,
-                         leftIndent=11, firstLineIndent=-6.2),
-        "project": _style("project", 9.3, 12, DARK, "CV-Bold",
-                          spaceBefore=4),
-        "text": _style("text", 8.2, 11, spaceBefore=2.5),
-        "project_link": _style("project_link", 8.1, 11, ACCENT,
-                               spaceBefore=2),
+        "bullet": _style("bullet", 8.4, 11.3, spaceBefore=1.6,
+                         leftIndent=11, firstLineIndent=-6.4),
+        "project": _style("project", 9.2, 12.2, DARK, "CV-Bold",
+                          spaceBefore=5),
+        "text": _style("text", 8.4, 11.3, spaceBefore=1),
     }
 
 
 class SectionHeading(Flowable):
-    """Upper-case heading with the reference's rounded accent bar."""
+    """Upper-case heading with a short accent bar over a hairline."""
 
     def __init__(self, text: str, space_before: float):
         super().__init__()
@@ -80,66 +90,85 @@ class SectionHeading(Flowable):
     def draw(self):
         canvas = self.canv
         canvas.setFillColor(DARK)
-        canvas.setFont("CV-Bold", 10.8)
-        canvas.drawString(0, self.height - 10.8, self.text)
-        canvas.setStrokeColor(ACCENT)
-        canvas.setLineWidth(2)
-        canvas.setLineCap(1)
-        y = self.height - 17.0
-        canvas.line(-0.4, y, FRAME_WIDTH - 1.2, y)
+        canvas.setFont("CV-Bold", 11)
+        canvas.drawString(0, self.height - 11, self.text)
+        y = self.height - 16.5
+        canvas.setStrokeColor(HAIRLINE)
+        canvas.setLineWidth(0.7)
+        canvas.line(0, y, FRAME_WIDTH, y)
+        canvas.setFillColor(ACCENT)
+        canvas.rect(0, y - 1.2, 38, 2.4, stroke=0, fill=1)
 
 
 def _link(url: str, label: str) -> str:
     return f"<a href={quoteattr(url)}>{escape(label)}</a>"
 
 
+def _coloured(text: str, colour, font: str = "CV") -> str:
+    return (f'<font name="{font}" color="#{colour.hexval()[2:]}">'
+            f"{text}</font>")
+
+
+def _labelled(line: str) -> str:
+    """Bold the 'Label:' part of a skill group."""
+
+    label, separator, rest = line.partition(": ")
+
+    if not separator:
+        return escape(line)
+
+    return f"{_coloured(escape(label + ':'), DARK, 'CV-Bold')} {escape(rest)}"
+
+
 def _blocks(key: str, data, styles: dict) -> list[list]:
     """Each block is a list of flowables that must stay on one page."""
 
-    def p(text, style):
-        return Paragraph(escape(text), styles[style])
-
-    def bullet(text, first=False):
+    def bullet(markup, first=False):
         style = styles["bullet"]
         if first:
-            style = ParagraphStyle("first", parent=style, spaceBefore=6)
-        return Paragraph(f"• {escape(text)}", style)
+            style = ParagraphStyle("first", parent=style, spaceBefore=5)
+        return Paragraph(f"{_coloured('•', ACCENT)} {markup}", style)
+
+    def top(name, number):
+        style = styles[name]
+        if number == 0:
+            style = ParagraphStyle("top", parent=style, spaceBefore=5)
+        return style
 
     if key == "summary":
-        return [[p(data, "body")]]
+        return [[Paragraph(escape(data), styles["body"])]]
 
     if key == "experience":
-        blocks = []
-        for number, entry in enumerate(data):
-            heading = styles["entry"]
-            if number == 0:
-                heading = ParagraphStyle("top", parent=heading, spaceBefore=6)
-            lines = [bullet(text) for text in entry["bullets"]]
-            if lines:
-                lines[0].style = ParagraphStyle(
-                    "after", parent=styles["bullet"], spaceBefore=4
-                )
-            blocks.append([Paragraph(escape(entry["heading"]), heading),
-                           *lines])
-        return blocks
+        return [
+            [
+                Paragraph(escape(entry["title"]), top("entry", number)),
+                Paragraph(escape(entry["meta"]), styles["meta"]),
+                *(bullet(escape(text)) for text in entry["bullets"]),
+            ]
+            for number, entry in enumerate(data)
+        ]
 
     if key == "projects":
         blocks = []
         for number, item in enumerate(data):
-            heading = styles["project"]
-            if number == 0:
-                heading = ParagraphStyle("top", parent=heading, spaceBefore=6)
-            block = [Paragraph(escape(item["heading"]), heading)]
+            name, separator, category = item["heading"].partition(" — ")
+            markup = escape(name)
+            if separator:
+                markup += _coloured(escape(separator + category), MUTED)
+            # The link shares the heading line to save vertical space.
+            for label, url in item["links"]:
+                markup += "   " + _coloured(
+                    _link(url, f"{label} ↗"), ACCENT
+                ).replace('name="CV"', 'name="CV" size="7.8"')
+            block = [Paragraph(markup, top("project", number))]
             if item["text"]:
-                block.append(p(item["text"], "text"))
-            block.extend(
-                Paragraph(_link(url, f"{label} ↗"), styles["project_link"])
-                for label, url in item["links"]
-            )
+                block.append(Paragraph(escape(item["text"]), styles["text"]))
             blocks.append(block)
         return blocks
 
-    return [[bullet(line, first=n == 0)] for n, line in enumerate(data)]
+    return [
+        [bullet(_labelled(line), first=n == 0)] for n, line in enumerate(data)
+    ]
 
 
 def _height(flowables: list) -> float:
@@ -149,24 +178,40 @@ def _height(flowables: list) -> float:
 
 
 def _story(document: dict, styles: dict) -> list:
+    separator = f"  {_coloured('•', ACCENT)}  "
     story = [
         Paragraph(escape(document["name"]), styles["name"]),
         Paragraph(escape(document["headline"]), styles["headline"]),
-        Paragraph(escape(" | ".join(document["contact"])), styles["contact"]),
+        Paragraph(
+            separator.join(escape(x) for x in document["contact"]),
+            styles["contact"]
+        ),
     ]
     if document["links"]:
         story.append(Paragraph(
-            "  ".join(_link(url, label) for label, url in document["links"]),
+            separator.join(
+                _link(url, label) for label, url in document["links"]
+            ),
             styles["links"]
+        ))
+    if document["key_skills"]:
+        # Non-breaking spaces keep multi-word skill names on one line.
+        story.append(Paragraph(
+            _coloured("  |  ", ACCENT).join(
+                escape(x).replace(" ", " ")
+                for x in document["key_skills"]
+            ),
+            styles["key_skills"]
         ))
 
     for index, (key, heading, data) in enumerate(document["sections"]):
-        bar = SectionHeading(heading.upper(), 12 if index == 0 else 4)
+        bar = SectionHeading(heading.upper(), 11 if index == 0 else 8)
         blocks = _blocks(key, data, styles)
         whole = [bar, *(f for block in blocks for f in block)]
 
-        # Move a whole section to the next page when it can fit on one.
-        if _height(whole) <= (FRAME_TOP - FRAME_BOTTOM) * 0.8:
+        # Short sections move as a whole; longer ones may split between
+        # blocks, so that two pages are used without large gaps.
+        if _height(whole) <= (FRAME_TOP - FRAME_BOTTOM) * 0.2:
             story.append(KeepTogether(whole))
         else:
             # A heading never stays alone: it travels with the first block.
@@ -182,14 +227,23 @@ def _story(document: dict, styles: dict) -> list:
 def render_pdf(document: dict) -> bytes:
     _register_fonts()
     styles = _styles()
-    page_width = A4[0]
+    page_width, page_height = A4
+
+    def edge(canvas, _):
+        canvas.saveState()
+        canvas.setFillColor(DARK)
+        canvas.rect(0, 0, EDGE_WIDTH, page_height, stroke=0, fill=1)
+        canvas.setFillColor(ACCENT)
+        canvas.rect(0, page_height - 128, EDGE_WIDTH, 128, stroke=0, fill=1)
+        canvas.restoreState()
 
     def footer(canvas, template):
         canvas.saveState()
-        canvas.setFillColor(ACCENT)
-        canvas.setFont("CV", 7)
-        canvas.drawString(54.5, 28.3, document["name"])
-        canvas.drawRightString(page_width - 57.5, 28.3, str(template.page))
+        canvas.setFillColor(MUTED)
+        canvas.setFont("CV", 7.5)
+        canvas.drawRightString(
+            FRAME_LEFT + FRAME_WIDTH, 24, str(template.page)
+        )
         canvas.restoreState()
 
     buffer = io.BytesIO()
@@ -204,7 +258,7 @@ def render_pdf(document: dict) -> bytes:
     )
     # Footers are drawn after the body so they come last in the text layer.
     template.addPageTemplates(
-        [PageTemplate("cv", [frame], onPageEnd=footer)]
+        [PageTemplate("cv", [frame], onPage=edge, onPageEnd=footer)]
     )
     template.build(_story(document, styles))
     return buffer.getvalue()

@@ -19,7 +19,8 @@ def _squash(text: str) -> str:
 def expected_from(document: dict) -> dict:
     """What the finished PDF must contain, in reading order for headings."""
 
-    strings = [document["name"], document["headline"], *document["contact"]]
+    strings = [document["name"], document["headline"], *document["contact"],
+               *document["key_skills"]]
     links = [url for _, url in document["links"]]
     headings = []
 
@@ -27,7 +28,7 @@ def expected_from(document: dict) -> dict:
         headings.append(heading.upper())
         if key == "experience":
             for entry in data:
-                strings += [entry["heading"], *entry["bullets"]]
+                strings += [entry["title"], entry["meta"], *entry["bullets"]]
         elif key == "projects":
             for item in data:
                 strings += [item["heading"]]

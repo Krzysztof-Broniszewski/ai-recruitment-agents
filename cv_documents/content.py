@@ -18,7 +18,7 @@ SECTION_NAMES = {
         "projects": "Projekty",
         "additional_experience": "Dodatkowe doświadczenie",
         "education": "Wykształcenie i kursy",
-        "additional": "Informacje dodatkowe",
+        "languages": "Języki",
     },
     "en": {
         "summary": "Professional Profile",
@@ -28,10 +28,11 @@ SECTION_NAMES = {
         "projects": "Projects",
         "additional_experience": "Additional Experience",
         "education": "Education and Courses",
-        "additional": "Additional Information",
+        "languages": "Languages",
     },
 }
-REQUIRED_SECTIONS = ("summary", "skills", "experience", "additional")
+REQUIRED_SECTIONS = ("summary", "experience")
+MAX_KEY_SKILLS = 8
 # Licences shown under additional experience instead of courses.
 LICENCE_TYPES = ("Drone Qualification",)
 LINK_FIELDS = (
@@ -95,6 +96,59 @@ def _text(value, field: str, required: bool = True) -> str:
 
 def _texts(values, field: str) -> list[str]:
     return [_text(value, field) for value in (values or [])]
+
+
+def display_translation(original: str, translated: str) -> str:
+    """How a translated database value appears in the CV.
+
+    original is the Polish text from the database, translated is the English
+    wording written for this CV. Only the English wording is shown; the
+    originals are returned in the tool's report for review.
+    """
+
+    return translated
+
+
+# Database fields that a non-Polish CV may translate, each keyed by record id.
+TRANSLATABLE = {
+    "job_titles": ("work_experience", "job_title"),
+    "institutions": ("education", "institution_name"),
+    "fields_of_study": ("education", "field_of_study"),
+    "course_names": ("certifications", "certification_name"),
+}
+
+
+def _translations(facts: dict, content: dict, language: str):
+    """Return a lookup of display values and the list of what was translated."""
+
+    given = content.get("translations") or {}
+
+    if given and language == "pl":
+        raise ValueError("translations are only for a non-Polish CV")
+
+    unknown = set(given) - set(TRANSLATABLE)
+
+    if unknown:
+        raise ValueError(f"translations has unknown keys: {sorted(unknown)}")
+
+    values, report = {}, []
+
+    for kind, entries in given.items():
+        table, column = TRANSLATABLE[kind]
+
+        for key, text in (entries or {}).items():
+            record_id = int(key)
+            original = _pick(facts, table, record_id).get(column)
+
+            if not original:
+                raise ValueError(f"{kind} {record_id}: nothing to translate")
+
+            translated = _text(text, f"translation {kind} {record_id}")
+            values[kind, record_id] = display_translation(original, translated)
+            report.append({"field": kind, "id": record_id,
+                           "original": original, "translation": translated})
+
+    return values, report
 
 
 def _date(value, precision: str | None) -> str:
@@ -203,7 +257,8 @@ def _grouped_experience(
 
     return {
         "sort": (last, first),
-        "heading": f"{title} | {first.year}–{last.year} ({total})",
+        "title": title,
+        "meta": f"{first.year}–{last.year} ({total})",
         "bullets": [*bullets, f"{WORDS[language]['employers']}: {employers}."],
     }
 
@@ -230,6 +285,8 @@ def build_document(facts: dict, content: dict) -> dict:
 
     headline = free(content.get("headline"), "headline")
     summary = free(content.get("summary"), "summary")
+    translated, translation_report = _translations(facts, content, language)
+    free_texts.extend(item["translation"] for item in translation_report)
 
     experience = []
     used_ids = []
@@ -249,11 +306,11 @@ def build_document(facts: dict, content: dict) -> dict:
         row = _pick(facts, "work_experience", item["experience_id"])
         experience.append({
             "sort": (row.get("end_date") or date.max, row["start_date"]),
-            "heading": " | ".join(
-                x for x in (
-                    row["company_name"], row["job_title"],
-                    _period(row, words)
-                ) if x
+            "title": translated.get(
+                ("job_titles", item["experience_id"]), row["job_title"]
+            ),
+            "meta": " | ".join(
+                x for x in (row["company_name"], _period(row, words)) if x
             ),
             "bullets": bullets,
         })
@@ -309,9 +366,10 @@ def build_document(facts: dict, content: dict) -> dict:
         if row.get("completed") is False:
             raise ValueError(f"certification {record_id} is not completed")
 
-        parts = [" — ".join(
-            x for x in (row.get("issuer"), row["certification_name"]) if x
-        )]
+        name = translated.get(
+            ("course_names", record_id), row["certification_name"]
+        )
+        parts = [" — ".join(x for x in (row.get("issuer"), name) if x)]
         is_licence = row.get("certification_type") in LICENCE_TYPES
 
         if is_licence:
@@ -334,8 +392,13 @@ def build_document(facts: dict, content: dict) -> dict:
         row = _pick(facts, "education", record_id)
         line = " | ".join(
             x for x in (
-                row["institution_name"], _years(row, words),
-                row.get("field_of_study")
+                translated.get(
+                    ("institutions", record_id), row["institution_name"]
+                ),
+                _years(row, words),
+                translated.get(
+                    ("fields_of_study", record_id), row.get("field_of_study")
+                )
             ) if x
         )
         if row.get("completed") is False:
@@ -362,8 +425,19 @@ def build_document(facts: dict, content: dict) -> dict:
         )
         languages.append(f"{name} — {level}.")
 
-    additional = _texts(content.get("additional"), "additional item")
-    free_texts.extend(additional)
+    if content.get("additional"):
+        raise ValueError(
+            "there is no 'additional' section; use additional_experience"
+        )
+
+    key_ids = content.get("key_skills") or []
+
+    if len(key_ids) > MAX_KEY_SKILLS or len(set(key_ids)) != len(key_ids):
+        raise ValueError(
+            f"key_skills allows up to {MAX_KEY_SKILLS} different skill ids"
+        )
+
+    key_skills = [_pick(facts, "skills", i)["skill_name"] for i in key_ids]
     consent = _text(content.get("consent_clause"), "consent_clause", False)
 
     hits = [text for text in free_texts if FORBIDDEN.search(text)]
@@ -374,7 +448,7 @@ def build_document(facts: dict, content: dict) -> dict:
         "summary": summary, "experience": experience, "skills": skills,
         "technical_skills": technical_skills, "projects": projects,
         "additional_experience": [*licences, *extra], "education": courses,
-        "additional": [*additional, *languages],
+        "languages": languages,
     }
     order = content.get("section_order") or list(SECTION_NAMES[language])
 
@@ -389,6 +463,9 @@ def build_document(facts: dict, content: dict) -> dict:
     if empty:
         raise ValueError(f"Required sections are empty: {empty}")
 
+    if not (skills or technical_skills):
+        raise ValueError("at least one skill group is required")
+
     return {
         "language": language,
         "theme": theme,
@@ -400,6 +477,7 @@ def build_document(facts: dict, content: dict) -> dict:
             ) if x
         ],
         "email": profile.get("email"),
+        "key_skills": key_skills,
         "links": [
             (name, profile[key]) for key, name in LINK_FIELDS
             if profile.get(key)
@@ -410,6 +488,7 @@ def build_document(facts: dict, content: dict) -> dict:
         ],
         "consent": consent,
         "unverified_numbers": _unverified_numbers(facts, free_texts),
+        "translations": translation_report,
     }
 
 

@@ -7,6 +7,8 @@ import unicodedata
 import zipfile
 from pathlib import Path
 
+from pypdf import PdfReader
+
 from cv_documents.content import build_document
 from cv_documents.facts import load_facts
 from cv_documents.quality import (
@@ -16,6 +18,7 @@ from cv_documents.renderer import render_pdf
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_ROOT = PROJECT_DIR / "output" / "cv"
+MAX_PAGES = 2
 
 
 def safe_part(text: str, limit: int = 40) -> str:
@@ -52,12 +55,31 @@ def _report(pdf_path: Path, expected: dict) -> dict:
     return result
 
 
+def _check_length(pdf: bytes) -> None:
+    """Reject a too long CV before anything is written to disk."""
+
+    pages = PdfReader(io.BytesIO(pdf)).pages
+
+    if len(pages) <= MAX_PAGES:
+        return
+
+    overflow = sum(
+        len(page.extract_text() or "") for page in pages[MAX_PAGES:]
+    )
+    raise ValueError(
+        f"CV has {len(pages)} pages; the limit is {MAX_PAGES}. About "
+        f"{overflow} characters do not fit. Shorten or drop content and "
+        "call again; no file was written."
+    )
+
+
 def create_cv(
     facts: dict, content: dict, candidate_id: int, job_id: int | None,
     new_version: bool = False, output_root: Path = OUTPUT_ROOT
 ) -> dict:
     document = build_document(facts, content)
     pdf = render_pdf(document)
+    _check_length(pdf)
 
     profile, job = facts["profile"], facts["job"]
     target = (
@@ -107,6 +129,7 @@ def create_cv(
         "pdf": pdf_path.as_posix(),
         "zip": pdf_path.with_suffix(".zip").as_posix(),
         "unverified_numbers": document["unverified_numbers"],
+        "translations": document["translations"],
         **_report(pdf_path, expected),
     }
 

@@ -90,28 +90,39 @@ i podsumowanie piszesz Ty, wyłącznie na podstawie danych z bazy.
 
 ## Projekt graficzny
 
-Użytkownik wybrał wygląd referencyjnego CV
-(`data/reference/CV_bazowe_PL.pdf`). Szablon go odtwarza: czcionki, kolory,
-paski, marginesy i układ. Nie ustawiasz `theme`. Z referencji bierz wyłącznie
-styl układu treści, nigdy fakty.
+Jeden szablon premium, wyrosły z referencyjnego CV
+(`data/reference/CV_bazowe_PL.pdf`). Nie ustawiasz `theme`. Z referencji bierz
+wyłącznie styl, nigdy fakty.
 
-Układ i kolejność sekcji: profil, doświadczenie, umiejętności, umiejętności
-techniczne, projekty, dodatkowe doświadczenie, wykształcenie i kursy,
-informacje dodatkowe (z językami, jeden pod drugim). Pisz zwięźle, jak w
-referencji, celując w 2 strony:
+Sekcje: `summary`, `experience`, `skills`, `technical_skills`, `projects`,
+`additional_experience`, `education`, `languages`. Kolejność ustawiasz przez
+`section_order` pod stanowisko. Sekcji informacji dodatkowych nie ma. Stopka
+zawiera tylko numer strony.
 
-- nagłówek: krótkie role wersalikami rozdzielone „ • ”, tylko potwierdzone
-  danymi,
-- umiejętności: kilka grup; grupy techniczne oznacz `technical: true`,
-  bez poziomów, chyba że użytkownik o nie poprosi,
-- projekty: jeden krótki akapit na projekt,
-- uprawnienia (A1/A3) narzędzie samo umieszcza w dodatkowym doświadczeniu,
+CV ma najwyżej 2 strony. Narzędzie odrzuca dłuższe, zanim zapisze plik: wtedy
+skróć lub usuń treść i wywołaj je ponownie. Czcionek zmniejszać nie można.
+
+- Nie przepisuj całej bazy. Wybierz projekty i umiejętności pod stanowisko.
+- `key_skills` (do 8 `skill_id`) to wyróżniony pas pod nagłówkiem: najważniejsze
+  kompetencje dla stanowiska.
+- Nie powtarzaj tych samych technologii w nagłówku, profilu, grupach i opisach
+  projektów bardziej, niż to potrzebne.
+- W doświadczeniu zacznij od mierzalnych osiągnięć potwierdzonych w bazie.
+- Nagłówek: krótkie role wersalikami rozdzielone „ • ”, tylko potwierdzone
+  danymi, bez słowa „Kandydat”.
+- Umiejętności: kilka grup bez poziomów, chyba że użytkownik o nie poprosi;
+  grupy techniczne oznacz `technical: true`.
+- Projekty: jeden krótki akapit na projekt.
+- Uprawnienia (A1/A3) narzędzie samo umieszcza w dodatkowym doświadczeniu,
   a kursy w wykształceniu; krótki opis kursu dodasz przez
-  `certification_notes`,
-- `additional_experience` i `additional` to osobne listy punktów.
+  `certification_notes`.
 
-Linki mają krótkie etykiety, jak w referencji; adresy są w aktywnych
-odnośnikach.
+Linki mają krótkie etykiety; adresy są w aktywnych odnośnikach.
+
+W CV innym niż polskie przetłumacz przez `translations` nazwy stanowisk,
+uczelni, kierunków i kursów z bazy (klucze to identyfikatory rekordów).
+Tłumacz wiernie: nie podnoś rangi stanowiska i nie zmieniaj jego zakresu.
+W raporcie wypisz z wyniku narzędzia każdą parę: oryginał i tłumaczenie.
 
 ## ATS
 

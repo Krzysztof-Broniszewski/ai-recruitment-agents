@@ -539,6 +539,65 @@ def _explain(function, *args):
 
 
 @mcp.tool()
+def get_source_state(source_id: int) -> dict:
+    """Read one job source, including last_checked_at and updated_at."""
+
+    from job_collector import storage
+
+    return _explain(storage.source_state, source_id)
+
+
+@mcp.tool()
+def start_search_run(
+    candidate_id: int, source_id: int, search_query: str
+) -> dict:
+    """Record the start of a search on an active source."""
+
+    from job_collector import storage
+
+    return _explain(storage.start_run, candidate_id, source_id, search_query)
+
+
+@mcp.tool()
+def save_job_offers(source_id: int, offers: list[dict]) -> dict:
+    """Insert collected offers; duplicates are reported, never overwritten.
+
+    Each offer: job_title, job_url (required, on the source's site) and
+    optionally external_id, company_name, location, work_mode, seniority,
+    contract_types [list], salary_min, salary_max, salary_currency,
+    salary_type, salary_period, description, published_at, expires_at (ISO),
+    processing_status (NEW, FILTERED_OUT, QUALIFIED, ANALYZED).
+    """
+
+    from job_collector import storage
+
+    return _explain(storage.save_offers, source_id, offers)
+
+
+@mcp.tool()
+def finish_search_run(
+    candidate_id: int,
+    run_id: int,
+    run_status: str,
+    counters: dict | None = None,
+    error_message: str | None = None
+) -> dict:
+    """Close a search run: COMPLETED, PARTIAL, FAILED or CANCELLED.
+
+    counters: offers_found, offers_new, offers_duplicate, offers_filtered,
+    offers_qualified, offers_analyzed, http_requests. FAILED needs
+    error_message and never advances last_checked_at.
+    """
+
+    from job_collector import storage
+
+    return _explain(
+        storage.finish_run, candidate_id, run_id, run_status, counters,
+        error_message
+    )
+
+
+@mcp.tool()
 def generate_cv(
     candidate_id: int,
     content: dict,
@@ -553,8 +612,13 @@ def generate_cv(
     skill_groups [{title, skill_ids, show_levels, technical}], projects
     [{project_id, bullets (joined into one paragraph)}], certification_ids,
     certification_notes [{certification_id, text}], education_ids,
-    additional_experience [text], additional [text],
-    section_order, consent_clause. Names, employers, job titles, dates,
+    additional_experience [text], key_skills [skill_ids, max 8, highlighted
+    under the header], section_order, consent_clause, translations
+    (non-Polish CV only: {job_titles: {experience_id: text}, institutions,
+    fields_of_study: {education_id: text}, course_names:
+    {certification_id: text}}). Sections: summary,
+    experience, skills, technical_skills, projects, additional_experience,
+    education, languages. A CV longer than 2 pages is rejected. Names, employers, job titles, dates,
     levels, languages, contacts and links are taken from the database.
     """
 
