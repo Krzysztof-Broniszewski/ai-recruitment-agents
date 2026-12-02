@@ -1,0 +1,11 @@
+{
+  version: 1,
+  mediaFileName: 'cloude_in_chrome.gif',
+  cutSegments: [
+    {
+      start: 37.0710703125,
+      end: 50.3836171875,
+      name: '',
+    },
+  ],
+}

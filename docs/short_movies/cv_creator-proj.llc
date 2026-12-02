@@ -1,0 +1,10 @@
+{
+  version: 1,
+  mediaFileName: 'cv_creator.gif',
+  cutSegments: [
+    {
+      end: 49.06451171875,
+      name: '',
+    },
+  ],
+}
