@@ -14,6 +14,56 @@ AI Recruitment Agents is a portfolio project designed to automate and coordinate
 
 The objective is to reduce repetitive manual work while keeping the candidate in control of application decisions. The project is under active development; the demonstrations below document the workflow described for the current prototype.
 
+## Candidate Search Profile & Matching Policy
+
+The search is personalized for a candidate transitioning from production coordination, costing and operational analytics into commercial IT and AI engineering. The Manager Agent retrieves the candidate profile and active preferences from PostgreSQL through MCP before delegating the search. The following profile documents the intended search configuration; the database remains the source of truth for each run.
+
+### Target positions
+
+| Priority / track | Target roles |
+| --- | --- |
+| AI / ML / Data Science | Trainee or Junior AI Engineer, Machine Learning Engineer, Data Scientist, Computer Vision Engineer, GenAI / LLM / RAG Engineer, AI Automation Specialist, Python Developer (AI / data) |
+| Data Analytics / BI | Junior Data Analyst, Junior BI Analyst, Junior Business Analyst, Junior Power BI Developer, Reporting Specialist, Excel Specialist, Operations Analyst, Data Quality Analyst |
+| Data Engineering | Trainee / Junior Data Engineer, Junior ETL Developer, Junior Data Architect |
+| Procurement / Planning | Junior Buyer, Operational Buyer, Procurement Coordinator, Production Planner |
+| Creative technology | Motion Designer, Graphic Designer, Generative AI Designer |
+| UAV / Drone operations | Drone Operator, UAV-related technical and training roles |
+| QA Automation | Trainee / Junior QA Automation Engineer, Python Automation Tester, Junior Test Automation Engineer |
+| Production / Operations | Production Coordinator, Process Coordinator, Operational Coordinator |
+
+### Candidate skills used for matching
+
+| Competency area | Evidence and skills |
+| --- | --- |
+| Python and data analysis | Python, Pandas, NumPy, data cleaning, validation, exploratory analysis, Plotly, Dash |
+| SQL and databases | PostgreSQL, JOIN, GROUP BY, HAVING, CASE, DDL, transactions, views, indexes, SQL functions, psycopg; CTEs, subqueries and window functions are being developed |
+| BI and reporting | Advanced Excel, formulas, pivot tables, conditional formatting, Power BI, DAX, data modeling, KPI reporting and data quality; Power Query skills are being developed |
+| Machine learning | scikit-learn, XGBoost, regression, classification, feature engineering, model evaluation |
+| Deep learning / Computer Vision | PyTorch, TensorFlow/Keras, CNN, ResNet18, transfer learning, OpenCV, YOLO, MediaPipe |
+| LLM / AI automation | RAG, embeddings, FAISS, retrieval, reranking, Bielik, Ollama, Transformers, Claude, MCP, multi-agent workflow prototype |
+| Software engineering | Git, GitHub, Docker, Flask, FastAPI, REST APIs; pytest fundamentals in progress |
+| Cloud / Data Engineering | BigQuery, Spark and Databricks exposure through training, not commercial experience |
+| Business and operations | Production coordination, costing, supplier quotation comparison, quality control, Jira, Excel-based tracking of over 3,000 production jobs |
+| Creative / UAV | DTP, Adobe, CorelDRAW, ComfyUI, generative image workflows, video post-production, A1/A3 drone certification |
+| Languages | Polish (native), English (B1, progressing toward B2) |
+
+### Strict acceptance criteria
+
+> [!IMPORTANT]
+> **Only job offers with a matching score strictly above 80% qualify for the final report.** An offer scoring exactly 80% is rejected. The threshold must never be lowered to fill a report. If no offer qualifies, return an empty shortlist.
+
+![Matching threshold](https://img.shields.io/badge/Matching%20threshold-%3E%2080%25-brightgreen)
+
+- **Location:** prioritize remote work in Poland and hybrid or on-site roles in Krakow, according to active candidate preferences.
+- **Seniority:** prioritize trainee and junior IT roles; consider other levels only when genuinely compatible with the candidate's experience. Exclude Senior, Lead, Principal and Staff roles.
+- **Mandatory requirements:** reject essential qualification mismatches even if the numerical score exceeds 80%.
+- **Availability:** verify that listings are active; exclude duplicates and previously submitted applications using available history.
+- **Compensation:** target approximately PLN 6,000 net per month; an initial commercial IT role around PLN 5,000 net may be acceptable with mentoring and genuine development opportunities. Unknown salary is flagged rather than invented.
+- **Evidence:** distinguish professional experience, portfolio projects, course exposure and skills still being learned. Never invent qualifications.
+- **Ranking:** sort qualifying offers by descending match score and provide evidence-based strengths, gaps, work mode, salary if disclosed, mentoring opportunities and direct application links.
+
+The Job Analysis Agent applies these rules after collection. Matching scores are heuristic assessments of suitability, not hiring probabilities. The Manager Agent returns only qualifying offers for human review; no application is submitted automatically.
+
 ## Architecture
 
 ```mermaid
@@ -139,6 +189,13 @@ The CV Generator Agent adapts the professional summary, skills and project order
 **Polish CV generation report**
 
 ![CV generation report](docs/screenshots/cv_generator_raport.png)
+
+**CV preview — pages 1 and 2**
+
+<p align="center">
+  <img src="docs/pdf_cv/p1.png" alt="CV preview — page 1" width="48%">
+  <img src="docs/pdf_cv/p2.png" alt="CV preview — page 2" width="48%">
+</p>
 
 **Example CV document:** [View PDF](docs/pdf_cv/Krzysztof_Broniszewski_CV_Ogolne_v3.pdf)
 
